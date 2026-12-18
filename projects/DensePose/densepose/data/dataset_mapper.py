@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 # Copyright (c) Facebook, Inc. and its affiliates.
 
+# pyre-unsafe
+
 import copy
 import logging
 from typing import Any, Dict, List, Tuple
@@ -155,6 +157,7 @@ class DatasetMapper:
             bbox_segm_dp = torch.tensor((0, 0, segm_h - 1, segm_w - 1), dtype=torch.float32)
             # image bbox
             x0, y0, x1, y1 = (
+                # pyrefly: ignore [missing-attribute]
                 v.item() for v in BoxMode.convert(obj["bbox"], obj["bbox_mode"], BoxMode.XYXY_ABS)
             )
             segm_aligned = (
@@ -164,5 +167,5 @@ class DatasetMapper:
             )
             image_mask = torch.zeros(*image_shape_hw, dtype=torch.float32)
             image_mask[y0:y1, x0:x1] = segm_aligned
-            # segmentation for BitMask: np.array [H, W] of np.bool
+            # segmentation for BitMask: np.array [H, W] of bool
             obj["segmentation"] = image_mask >= 0.5

@@ -1,5 +1,7 @@
 # Copyright (c) Facebook, Inc. and its affiliates.
 
+# pyre-unsafe
+
 import itertools
 import logging
 import numpy as np
@@ -223,6 +225,7 @@ def _maybe_create_specific_keep_instance_predicate(cfg: CfgNode) -> Optional[Ins
         return None
 
     def combined_predicate(instance: Instance) -> bool:
+        # pyrefly: ignore [not-callable]
         return any(p(instance) for p in predicates)
 
     return combined_predicate
@@ -233,6 +236,7 @@ def _get_train_keep_instance_predicate(cfg: CfgNode):
     combined_specific_keep_predicate = _maybe_create_specific_keep_instance_predicate(cfg)
 
     def combined_general_specific_keep_predicate(instance: Instance) -> bool:
+        # pyrefly: ignore [not-callable]
         return general_keep_predicate(instance) and combined_specific_keep_predicate(instance)
 
     if (general_keep_predicate is None) and (combined_specific_keep_predicate is None):
@@ -384,7 +388,9 @@ def combine_detection_dataset_dicts(
     """
     assert len(dataset_names)
     if proposal_files is None:
+        # pyrefly: ignore [bad-assignment]
         proposal_files = [None] * len(dataset_names)
+    # pyrefly: ignore [bad-argument-type]
     assert len(dataset_names) == len(proposal_files)
     # load datasets and metadata
     dataset_name_to_dicts = {}
@@ -401,6 +407,7 @@ def combine_detection_dataset_dicts(
     # map to contiguous category IDs
     _add_category_id_to_contiguous_id_maps_to_metadata(merged_categories)
     # load annotations and dataset metadata
+    # pyrefly: ignore [bad-argument-type]
     for dataset_name, proposal_file in zip(dataset_names, proposal_files):
         dataset_dicts = dataset_name_to_dicts[dataset_name]
         assert len(dataset_dicts), f"Dataset '{dataset_name}' is empty!"
@@ -482,11 +489,11 @@ def build_detection_test_loader(cfg, dataset_name, mapper=None):
     dataset_dicts = combine_detection_dataset_dicts(
         [dataset_name],
         keep_instance_predicate=_get_test_keep_instance_predicate(cfg),
-        proposal_files=[
-            cfg.DATASETS.PROPOSAL_FILES_TEST[list(cfg.DATASETS.TEST).index(dataset_name)]
-        ]
-        if cfg.MODEL.LOAD_PROPOSALS
-        else None,
+        proposal_files=(
+            [cfg.DATASETS.PROPOSAL_FILES_TEST[list(cfg.DATASETS.TEST).index(dataset_name)]]
+            if cfg.MODEL.LOAD_PROPOSALS
+            else None
+        ),
     )
     sampler = None
     if not cfg.DENSEPOSE_EVALUATION.DISTRIBUTED_INFERENCE:
@@ -508,7 +515,6 @@ def build_frame_selector(cfg: CfgNode):
         frame_selector = LastKFramesSelector(cfg.NUM_IMAGES)
     elif strategy == FrameSelectionStrategy.ALL:
         frame_selector = None
-    # pyre-fixme[61]: `frame_selector` may not be initialized here.
     return frame_selector
 
 
@@ -545,6 +551,7 @@ def build_bootstrap_dataset(dataset_name: str, cfg: CfgNode) -> Sequence[torch.T
         dataset = factory(meta, cfg)
     if dataset is None:
         logger.warning(f"Failed to create dataset {dataset_name} of type {meta.dataset_type}")
+    # pyrefly: ignore [bad-return]
     return dataset
 
 
@@ -709,7 +716,7 @@ def build_video_list_dataset(meta: Metadata, cfg: CfgNode):
         frame_selector = build_frame_selector(cfg.SELECT)
         transform = build_transform(cfg.TRANSFORM, data_type="image")
         video_list = video_list_from_file(video_list_fpath, video_base_path)
-        keyframe_helper_fpath = cfg.KEYFRAME_HELPER if hasattr(cfg, "KEYFRAME_HELPER") else None
+        keyframe_helper_fpath = getattr(cfg, "KEYFRAME_HELPER", None)
         return VideoKeyframeDataset(
             video_list, category, frame_selector, transform, keyframe_helper_fpath
         )
@@ -733,4 +740,5 @@ class _BootstrapDatasetFactoryCatalog(UserDict):
 
 
 BootstrapDatasetFactoryCatalog = _BootstrapDatasetFactoryCatalog()
+# pyrefly: ignore [bad-argument-type]
 BootstrapDatasetFactoryCatalog.register(DatasetType.VIDEO_LIST, build_video_list_dataset)

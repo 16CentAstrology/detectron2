@@ -1,5 +1,7 @@
 // Copyright (c) Facebook, Inc. and its affiliates.
 #include <ATen/TensorUtils.h>
+
+#include <cmath>
 #include "ROIAlignRotated.h"
 
 // Note: this implementation originates from the Caffe2 ROIAlignRotated Op
@@ -64,7 +66,7 @@ void pre_calc_for_bilinear_interpolate(
           // deal with: inverse elements are out of feature map boundary
           if (y < -1.0 || y > height || x < -1.0 || x > width) {
             // empty
-            PreCalc<T> pc;
+            PreCalc<T> pc{};
             pc.pos1 = 0;
             pc.pos2 = 0;
             pc.pos3 = 0;
@@ -110,7 +112,7 @@ void pre_calc_for_bilinear_interpolate(
           T w1 = hy * hx, w2 = hy * lx, w3 = ly * hx, w4 = ly * lx;
 
           // save weights and indices
-          PreCalc<T> pc;
+          PreCalc<T> pc{};
           pc.pos1 = y_low * width + x_low;
           pc.pos2 = y_low * width + x_high;
           pc.pos3 = y_high * width + x_low;
@@ -230,8 +232,8 @@ void ROIAlignRotatedForward(
     T roi_width = current_roi[3] * spatial_scale;
     T roi_height = current_roi[4] * spatial_scale;
     T theta = current_roi[5] * M_PI / 180.0;
-    T cos_theta = cos(theta);
-    T sin_theta = sin(theta);
+    T cos_theta = std::cos(theta);
+    T sin_theta = std::sin(theta);
 
     AT_ASSERTM(
         roi_width >= 0 && roi_height >= 0,
@@ -243,9 +245,10 @@ void ROIAlignRotatedForward(
     // We use roi_bin_grid to sample the grid and mimic integral
     int roi_bin_grid_h = (sampling_ratio > 0)
         ? sampling_ratio
-        : ceil(roi_height / pooled_height); // e.g., = 2
-    int roi_bin_grid_w =
-        (sampling_ratio > 0) ? sampling_ratio : ceil(roi_width / pooled_width);
+        : std::ceil(roi_height / pooled_height); // e.g., = 2
+    int roi_bin_grid_w = (sampling_ratio > 0)
+        ? sampling_ratio
+        : std::ceil(roi_width / pooled_width);
 
     // We do average (integral) pooling inside a bin
     const T count = std::max(roi_bin_grid_h * roi_bin_grid_w, 1); // e.g. = 4
@@ -346,8 +349,8 @@ void ROIAlignRotatedBackward(
     T roi_width = current_roi[3] * spatial_scale;
     T roi_height = current_roi[4] * spatial_scale;
     T theta = current_roi[5] * M_PI / 180.0;
-    T cos_theta = cos(theta);
-    T sin_theta = sin(theta);
+    T cos_theta = std::cos(theta);
+    T sin_theta = std::sin(theta);
 
     AT_ASSERTM(
         roi_width >= 0 && roi_height >= 0,
@@ -367,9 +370,10 @@ void ROIAlignRotatedBackward(
     // We use roi_bin_grid to sample the grid and mimic integral
     int roi_bin_grid_h = (sampling_ratio > 0)
         ? sampling_ratio
-        : ceil(roi_height / pooled_height); // e.g., = 2
-    int roi_bin_grid_w =
-        (sampling_ratio > 0) ? sampling_ratio : ceil(roi_width / pooled_width);
+        : std::ceil(roi_height / pooled_height); // e.g., = 2
+    int roi_bin_grid_w = (sampling_ratio > 0)
+        ? sampling_ratio
+        : std::ceil(roi_width / pooled_width);
 
     // roi_start_h and roi_start_w are computed wrt the center of RoI (x, y).
     // Appropriate translation needs to be applied after.
@@ -392,7 +396,7 @@ void ROIAlignRotatedBackward(
         T y = yy * cos_theta - xx * sin_theta + roi_center_h;
         T x = yy * sin_theta + xx * cos_theta + roi_center_w;
 
-        T w1, w2, w3, w4;
+        T w1{}, w2{}, w3{}, w4{};
         int x_low, x_high, y_low, y_high;
 
         bilinear_interpolate_gradient(

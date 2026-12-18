@@ -1,5 +1,7 @@
 # Copyright (c) Facebook, Inc. and its affiliates.
 
+# pyre-unsafe
+
 import fvcore.nn.weight_init as weight_init
 import torch
 from torch import nn
@@ -99,6 +101,7 @@ class ASPPPooling(nn.Sequential):
             nn.ReLU(),
         )
 
+    # pyrefly: ignore [bad-override-param-name]
     def forward(self, x):
         size = x.shape[-2:]
         x = super(ASPPPooling, self).forward(x)
@@ -128,7 +131,7 @@ class ASPP(nn.Module):
         self.project = nn.Sequential(
             nn.Conv2d(5 * out_channels, out_channels, 1, bias=False),
             # nn.BatchNorm2d(out_channels),
-            nn.ReLU()
+            nn.ReLU(),
             # nn.Dropout(0.5)
         )
 

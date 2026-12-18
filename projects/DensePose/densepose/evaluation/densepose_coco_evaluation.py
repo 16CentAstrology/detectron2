@@ -5,6 +5,8 @@
 # LICENSE file in the root directory of this source tree.
 # This is a modified version of cocoeval.py where we also have the densepose evaluation.
 
+# pyre-unsafe
+
 __author__ = "tsungyi"
 
 import copy
@@ -59,7 +61,7 @@ class DensePoseDataMode(str, Enum):
     I_DT_UV_0 = "idtuv0"
 
 
-class DensePoseCocoEval(object):
+class DensePoseCocoEval:
     # Interface for evaluating detection on the Microsoft COCO dataset.
     #
     # The usage for CocoEval is as follows:
@@ -193,7 +195,7 @@ class DensePoseCocoEval(object):
                 # dataset. This is not a correct segmentation annotation
                 # in terms of COCO format; we need to deal with it somehow
                 segm = ann["segmentation"]
-                if type(segm) == list and len(segm) == 0:
+                if type(segm) is list and len(segm) == 0:
                     ann["segmentation"] = None
                     continue
                 rle = coco.annToRLE(ann)
@@ -220,7 +222,7 @@ class DensePoseCocoEval(object):
             if iregion is None:
                 return True
 
-            bb = np.array(dt["bbox"]).astype(np.int)
+            bb = np.array(dt["bbox"]).astype(int)
             x1, y1, x2, y2 = bb[0], bb[1], bb[0] + bb[2], bb[1] + bb[3]
             x2 = min([x2, iregion.shape[1]])
             y2 = min([y2, iregion.shape[0]])
@@ -576,6 +578,7 @@ class DensePoseCocoEval(object):
             )
         else:
             raise Exception(f"No mask data in the detection: {dt}")
+        # pyrefly: ignore [unreachable]
         raise ValueError('The prediction dict needs to contain either "densepose" or "cse_mask"')
 
     def _extract_iuv(
@@ -598,7 +601,9 @@ class DensePoseCocoEval(object):
         elif self._dpDataMode == DensePoseDataMode.I_GT_UV_0:
             # ground truth labels, UV = 0
             ipoints = np.array(gt["dp_I"])
+            # pyrefly: ignore [unbound-name]
             upoints = upoints * 0.0
+            # pyrefly: ignore [unbound-name]
             vpoints = vpoints * 0.0
         elif self._dpDataMode == DensePoseDataMode.I_GT_UV_DT:
             # ground truth labels, estimated UV
@@ -608,7 +613,9 @@ class DensePoseCocoEval(object):
         elif self._dpDataMode == DensePoseDataMode.I_DT_UV_0:
             # estimated labels, UV = 0
             ipoints = densepose_data[0, py, px]
+            # pyrefly: ignore [unbound-name]
             upoints = upoints * 0.0
+            # pyrefly: ignore [unbound-name]
             vpoints = vpoints * 0.0
         else:
             raise ValueError(f"Unknown data mode: {self._dpDataMode}")
@@ -742,8 +749,8 @@ class DensePoseCocoEval(object):
                     dx = int(dt["bbox"][2])
                     dp_x = np.array(gt["dp_x"]) * g_[2] / 255.0
                     dp_y = np.array(gt["dp_y"]) * g_[3] / 255.0
-                    py = (dp_y + g_[1] - dt["bbox"][1]).astype(np.int)
-                    px = (dp_x + g_[0] - dt["bbox"][0]).astype(np.int)
+                    py = (dp_y + g_[1] - dt["bbox"][1]).astype(int)
+                    px = (dp_x + g_[0] - dt["bbox"][0]).astype(int)
                     #
                     pts = np.zeros(len(px))
                     pts[px >= dx] = -1
@@ -982,8 +989,8 @@ class DensePoseCocoEval(object):
                         continue
                     tps = np.logical_and(dtm, np.logical_not(dtIg))
                     fps = np.logical_and(np.logical_not(dtm), np.logical_not(dtIg))
-                    tp_sum = np.cumsum(tps, axis=1).astype(dtype=np.float)
-                    fp_sum = np.cumsum(fps, axis=1).astype(dtype=np.float)
+                    tp_sum = np.cumsum(tps, axis=1).astype(dtype=float)
+                    fp_sum = np.cumsum(fps, axis=1).astype(dtype=float)
                     for t, (tp, fp) in enumerate(zip(tp_sum, fp_sum)):
                         tp = np.array(tp)
                         fp = np.array(fp)

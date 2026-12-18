@@ -1,5 +1,7 @@
 # Copyright (c) Facebook, Inc. and its affiliates. All Rights Reserved
 
+# pyre-unsafe
+
 import logging
 from collections import UserDict
 from dataclasses import dataclass
@@ -24,6 +26,7 @@ class _MeshCatalog(UserDict):
         self.mesh_names = {}
         self.max_mesh_id = -1
 
+    # pyrefly: ignore [bad-override-param-name]
     def __setitem__(self, key, value):
         if key in self:
             logger = logging.getLogger(__name__)
